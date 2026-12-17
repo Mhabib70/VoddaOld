@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:vodda_old/Logic/Controllers/app-controller.dart';
 import 'package:vodda_old/Logic/Controllers/main_controller.dart';
@@ -8,7 +7,6 @@ import 'package:vodda_old/Public/styles.dart';
 import 'package:get/get.dart';
 import 'package:vodda_old/UI/Components/General/img.dart';
 import 'package:vodda_old/UI/Components/Popups/loading.dart';
-import 'package:video_player/video_player.dart';
 
 class Splash extends StatefulWidget {
   @override
@@ -16,20 +14,10 @@ class Splash extends StatefulWidget {
 }
 
 class _SplashState extends State<Splash> {
-  late VideoPlayerController _controller;
-
   @override
   void initState() {
     super.initState();
     Get.find<MainController>().getInitData();
-    // @smae1993 Commented
-    // _controller = VideoPlayerController.asset('assets/media/splash.mp4')
-    //   ..initialize().then((_) {
-    //     // Ensure the first frame is shown after the video is initialized, even before the play button has been pressed.
-    //     setState(() {
-    //       if (!kIsWeb) _controller.play();
-    //     });
-    //   });
   }
 
   @override

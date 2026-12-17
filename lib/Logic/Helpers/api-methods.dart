@@ -5,70 +5,26 @@ import 'package:vodda_old/Logic/Helpers/token-methods.dart';
 import '../../UI/Components/Popups/snackbar.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-enum requestTypes { get, post, put, delete }
-
 class RestApi {
   static bool isConnected = true;
 
-  static Future<Response?> request(
-    url, {
-    Map<String, dynamic>? data = null,
-    useToken = true,
-  }) async {
+  static const Duration _connectTimeout = Duration(seconds: 15);
+  static const Duration _receiveTimeout = Duration(seconds: 30);
+
+  static Dio _createDio() {
+    Dio dio = Dio();
+    dio.options.connectTimeout = _connectTimeout;
+    dio.options.receiveTimeout = _receiveTimeout;
+    return dio;
+  }
+
+  static Future<bool> _checkConnection() async {
     if (await Connectivity().checkConnectivity() == ConnectivityResult.none) {
       isConnected = false;
-      return null;
+      return false;
     }
     isConnected = true;
-
-    try {
-      Dio dio = new Dio();
-
-      var mytoken = null;
-      if (useToken) {
-        mytoken = await Token.getToken();
-        if (mytoken != null) dio.options.headers["authorization"] = mytoken;
-      }
-      dio.options.headers["Access-Control-Allow-Origin"] = true;
-      dio.options.contentType = "multipart/form-data";
-      print('**apiUrl**>>>>${url}');
-      print('**token**>>>>${mytoken}');
-      print('**data**>>>>${data}');
-      var formData = null;
-      if (data != null) {
-        formData = FormData.fromMap(data);
-      }
-      var response;
-
-      switch (formData) {
-        case requestTypes.get:
-          response = await dio.get(url, queryParameters: data);
-          break;
-        case requestTypes.post:
-          response = await dio.post(url, data: formData);
-          break;
-        case requestTypes.put:
-          response = await dio.put(url, data: formData);
-          break;
-        case requestTypes.delete:
-          response = await dio.delete(url, data: formData);
-          break;
-      }
-
-      print('>>>Success<<<<');
-      return response;
-    } catch (e) {
-      if (e is DioError && e.response != null) {
-        return e.response;
-      } else if (e is DioException) {
-        print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-        isConnected = false;
-        return null;
-      } else {
-        print('apiError>>>${e.toString()}');
-        return null;
-      }
-    }
+    return true;
   }
 
   static responseHandler({
@@ -81,16 +37,14 @@ class RestApi {
       if (isConnected)
         showSnackbar(snackTypes.error, 'Server Error');
       else
-        // if(ModalRoute.of(Get.Get.context!)!.settings.name!='/networkError')
         Navigator.of(
           Get.Get.context!,
         ).pushNamedAndRemoveUntil('/networkError', (route) => false);
     } else if (response.statusCode == 200) {
-      if (printResponse)
-        print('>>>response>>>${response.data}<<<<end response <<<<');
+      if (printResponse) debugPrint('>>>response>>>${response.data}');
       if (successCallback != null) await successCallback();
     } else {
-      print('error status code>>>>${response.statusCode} >> ${response}');
+      debugPrint('error status code>>>>${response.statusCode}');
       if (popupMessage &&
           response.data != null &&
           response.data['message'] != null)
@@ -99,179 +53,79 @@ class RestApi {
   }
 
   static Future<Response?> get(url, {query, useToken = true}) async {
-    if (await Connectivity().checkConnectivity() == ConnectivityResult.none) {
-      isConnected = false;
-      return null;
-    }
-    isConnected = true;
+    if (!await _checkConnection()) return null;
     try {
-      Dio dio = new Dio();
-      var mytoken;
+      Dio dio = _createDio();
       if (useToken) {
-        mytoken = await Token.getToken();
+        final mytoken = await Token.getToken();
         if (mytoken != null) dio.options.headers["authorization"] = mytoken;
       }
-      print('***token***>>>>${mytoken}');
-      print('***apiUrl***>>>>${url}');
-      var response = await dio.get(url, queryParameters: query);
-      print('>>>Success<<<<');
-      return response;
+      return await dio.get(url, queryParameters: query);
     } catch (e) {
-      if (e is DioError && e.response != null) {
+      if (e is DioException && e.response != null) {
         return e.response;
       }
-      ///TODO: Emrani added this
-      if (e is DioException) {
-        print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-        isConnected = false;
-        return null;
-      }
-      ///TODO: Emrani removed this
-      //  else if (e is DioError && e.type == DioErrorType.connectTimeout) {
-      //   print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-      //   isConnected = false;
-      //   return null;
-      // } else {
-      //   print('apiError>>>${e.toString()}');
-      //   return null;
-      // }
+      isConnected = false;
+      return null;
     }
   }
 
   static Future<Response?> post(url, {body = null, useToken = true}) async {
-    if (await Connectivity().checkConnectivity() == ConnectivityResult.none) {
-      isConnected = false;
-      return null;
-    }
-    isConnected = true;
-
+    if (!await _checkConnection()) return null;
     try {
-      Dio dio = new Dio();
-
-      var mytoken = null;
+      Dio dio = _createDio();
       if (useToken) {
-        mytoken = await Token.getToken();
+        final mytoken = await Token.getToken();
         if (mytoken != null) dio.options.headers["authorization"] = mytoken;
       }
-      dio.options.headers["Access-Control-Allow-Origin"] = true;
       dio.options.contentType = "multipart/form-data";
-      print('**apiUrl**>>>>${url}');
-      print('**token**>>>>${mytoken}');
-      print('**body**>>>>${body}');
-      var formData = null;
-      if (body != null) formData = FormData.fromMap(body);
-      var response = await dio.post(url, data: formData);
-      print('>>>Success<<<<');
-      return response;
+      var formData = body != null ? FormData.fromMap(body) : null;
+      return await dio.post(url, data: formData);
     } catch (e) {
-      if (e is DioError && e.response != null) {
+      if (e is DioException && e.response != null) {
         return e.response;
       }
-      ///TODO: Emrani added this
-      if (e is DioException) {
-        print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-        isConnected = false;
-        return null;
-      }
-      ///TODO: Emrani removed this
-      // else if (e is DioError && e.type == DioErrorType.connectTimeout) {
-      //   print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-      //   isConnected = false;
-      //   return null;
-      // } else {
-      //   print('apiError>>>${e.toString()}');
-      //   return null;
-      // }
+      isConnected = false;
+      return null;
     }
   }
 
   static Future<Response?> put(url, {body = null, useToken = true}) async {
-    if (await Connectivity().checkConnectivity() == ConnectivityResult.none) {
-      isConnected = false;
-      return null;
-    }
-    isConnected = true;
-
+    if (!await _checkConnection()) return null;
     try {
-      Dio dio = new Dio();
-      var mytoken;
+      Dio dio = _createDio();
       if (useToken) {
-        mytoken = await Token.getToken();
+        final mytoken = await Token.getToken();
         if (mytoken != null) dio.options.headers["authorization"] = mytoken;
       }
       dio.options.contentType = "multipart/form-data";
-      print('**apiUrl**>>>>${url}');
-      print('**token**>>>>${mytoken}');
-      print('**body**>>>>${body}');
-      var formData = null;
-      if (body != null) formData = FormData.fromMap(body);
-      var response = await dio.put(url, data: formData);
-      print('>>>Success<<<<');
-      return response;
+      var formData = body != null ? FormData.fromMap(body) : null;
+      return await dio.put(url, data: formData);
     } catch (e) {
-      if (e is DioError && e.response != null) {
+      if (e is DioException && e.response != null) {
         return e.response;
       }
-      ///TODO: Emrani added this
-      if (e is DioException) {
-        print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-        isConnected = false;
-        return null;
-      }
-      ///TODO: Emrani removed this
-      // else if (e is DioError && e.type == DioErrorType.connectTimeout) {
-      //   print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-      //   isConnected = false;
-      //   return null;
-      // } else {
-      //   print('apiError>>>${e.toString()}');
-        // return null;
-      // }
+      isConnected = false;
+      return null;
     }
   }
 
   static Future<Response?> delete(url, {body = null, useToken = true}) async {
-    if (await Connectivity().checkConnectivity() == ConnectivityResult.none) {
-      isConnected = false;
-      return null;
-    }
-    isConnected = true;
-
+    if (!await _checkConnection()) return null;
     try {
-      var mytoken;
-      Dio dio = new Dio();
-
+      Dio dio = _createDio();
       if (useToken) {
-        mytoken = await Token.getToken();
+        final mytoken = await Token.getToken();
         if (mytoken != null) dio.options.headers["authorization"] = mytoken;
       }
-
-      print('***token***>>>>${mytoken}');
-      print('***apiUrl***>>>>${url}');
-      var formData = null;
-      if (body != null) formData = FormData.fromMap(body);
-      var response = await dio.delete(url, data: formData);
-      print('>>>Success<<<<');
-      return response;
+      var formData = body != null ? FormData.fromMap(body) : null;
+      return await dio.delete(url, data: formData);
     } catch (e) {
-      if (e is DioError && e.response != null) {
+      if (e is DioException && e.response != null) {
         return e.response;
       }
-      ///TODO: Emrani added this
-      if (e is DioException) {
-        print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-        isConnected = false;
-        return null;
-      }
-      ///TODO: Emrani removed this
-      // else if (e is DioError && e.type == DioErrorType.connectTimeout) {
-      //   print('>>>>>>>>>>>>>>connectTimeout<<<<<<<<<<<<<<<<');
-      //   isConnected = false;
-      //   return null;
-      // } else {
-      //   print('apiError>>>${e.toString()}');
-      //   return null;
-      // }
+      isConnected = false;
+      return null;
     }
   }
 
@@ -281,37 +135,18 @@ class RestApi {
     useToken = true,
     options = null,
   }) async {
-    if (await Connectivity().checkConnectivity() == ConnectivityResult.none) {
-      isConnected = false;
-      return false;
-    }
-    isConnected = true;
-
+    if (!await _checkConnection()) return false;
     try {
-      Dio dio = Dio();
-      var mytoken;
+      Dio dio = _createDio();
       if (useToken) {
-        mytoken = await Token.getToken();
+        final mytoken = await Token.getToken();
         if (mytoken != null) dio.options.headers["authorization"] = mytoken;
       }
-
-      print('***token***>>>>${mytoken}');
-      await dio.download(
-        url,
-        savePath,
-        options: options,
-        onReceiveProgress: (rec, total) {
-          print('>>>>res>>>>${rec}');
-          print('>>>>res>>>>${total}');
-        },
-      );
-      print('>>>>complete>>>');
+      await dio.download(url, savePath, options: options);
       return true;
     } catch (e) {
-      if (e is DioError && e.response != null) {
-        print(e.response);
-      } else {
-        print(e.toString());
+      if (e is DioException && e.response != null) {
+        debugPrint('download error>>>>${e.response?.statusCode}');
       }
     }
     return false;

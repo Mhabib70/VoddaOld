@@ -103,14 +103,14 @@ class Home extends StatelessWidget {
                     if (serviceController.serviceTags.isEmpty)
                       for (int i = 0; i < 3; i++)
                         Padding(
-                          padding: EdgeInsetsGeometry.only(bottom: 40),
+                          padding: EdgeInsets.only(bottom: 40),
                           child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: Row(
                               children: [
                                 for (int i = 0; i < 6; i++)
                                   Padding(
-                                    padding: EdgeInsetsGeometry.all(10),
+                                    padding: EdgeInsets.all(10),
                                     child: Shimmer.fromColors(
                                       baseColor: Colors.grey[300]!,
                                       highlightColor: Colors.grey[100]!,

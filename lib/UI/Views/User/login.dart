@@ -84,7 +84,6 @@ class Login extends StatelessWidget {
                           initValue: UserController.mobile,
                           onChange: (text) {
                             UserController.mobile = text;
-                            print('a${text}b');
                           },
                         ),
                         Spacer(),
@@ -139,8 +138,7 @@ class Login extends StatelessWidget {
                           btnType.primary,
                           text: 'ثبت نام / ورود',
                           onClick: () {
-                            if (UserController.mobile.isNotEmpty)
-                              UserController.login();
+                            UserController.login();
                           },
                         ),
                         SizedBox(height: paddingSize),

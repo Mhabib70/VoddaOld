@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:responsive_framework/responsive_framework.dart';
 // import 'package:vodda_old/Logic/Controllers/app-controller.dart';
 // import 'package:vodda_old/Logic/Helpers/api-methods.dart';
@@ -16,18 +14,7 @@ import 'package:vodda_old/UI/Views/User/splash.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:vodda_old/default_bindings.dart';
 
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-  }
-}
-
 void main() async {
-  HttpOverrides.global = new MyHttpOverrides();
-
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) {
     final loader = document.getElementById('pre-loader');
