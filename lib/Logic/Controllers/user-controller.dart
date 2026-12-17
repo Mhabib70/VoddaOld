@@ -58,7 +58,16 @@ class UserController extends GetxController {
   static Rx<User> user = User().obs;
   static String mobile = '';
   static String verifyCode = '';
+
+  static bool isValidMobile() {
+    return RegExp(r'^09\d{9}$|^9\d{9}$').hasMatch(mobile);
+  }
+
+  static String normalizedMobile() {
+    return mobile.startsWith('0') ? mobile.substring(1) : mobile;
+  }
   static RxInt timer = 0.obs;
+  static Timer? verifyTimer;
   static RxList<int> myFavorites = <int>[].obs;
   static RxMap<int, Payment> myPayments = <int, Payment>{}.obs;
   static RxMap<int, Wallet> myWallets = <int, Wallet>{}.obs;
@@ -122,17 +131,22 @@ class UserController extends GetxController {
   }
 
   static login() async {
+    if (!isValidMobile()) {
+      showSnackbar(snackTypes.error, 'شماره موبایل معتبر نیست');
+      return;
+    }
     AppController.isLoading.value = true;
     var response = await RestApi.post(
       loginUrl,
-      body: {'mobile': int.parse(mobile)},
+      body: {'mobile': int.parse(normalizedMobile())},
     );
     RestApi.responseHandler(
       response: response,
       successCallback: () {
         timer.value = 59;
         const oneSec = Duration(seconds: 1);
-        new Timer.periodic(oneSec, (Timer t) {
+        verifyTimer?.cancel();
+        verifyTimer = Timer.periodic(oneSec, (Timer t) {
           if (timer.value == 0) {
             t.cancel();
           } else {
@@ -160,10 +174,14 @@ class UserController extends GetxController {
   }
 
   static verify() async {
+    if (!isValidMobile()) {
+      showSnackbar(snackTypes.error, 'شماره موبایل معتبر نیست');
+      return;
+    }
     AppController.isLoading.value = true;
     var response = await RestApi.post(
       verifyUrl,
-      body: {'mobile': int.parse(mobile), 'verify_code': verifyCode},
+      body: {'mobile': int.parse(normalizedMobile()), 'verify_code': verifyCode},
     );
     RestApi.responseHandler(
       response: response,
