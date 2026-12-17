@@ -41,7 +41,6 @@ class NotificationController extends GetxController
 
     print('init socket');
     // if(_isinitial){
-    HttpOverrides.global = new MyHttpOverrides();
 
     IO.Socket socket = IO.io(
       'https://chatbama.ir:6001',
